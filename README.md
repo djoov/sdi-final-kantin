@@ -1,0 +1,45 @@
+# Kantin Kampus — Final Project SDI (Kelompok 1)
+
+Aplikasi web pemesanan kantin sederhana untuk membuktikan siklus rilis: build → rilis → pantau → pulihkan.
+Anggota: Nur Akhmad Van Jouvi (2314000024), Masdani.
+
+> Status: **tahap 1** — aplikasi, tes, container, skrip deploy dan workflow selesai ditulis.
+> Bagian yang belum diuji end-to-end (pipeline GitHub, self-hosted runner) masih berstatus **rencana**.
+
+## Fitur bisnis
+| Layar | Fungsi |
+|---|---|
+| Menu (`/`) | Menu dari data seed; buat pesanan (nama, menu, jumlah porsi) |
+| Pesanan (`/pesanan`) | Daftar pesanan; ubah status **diproses → siap** |
+| Ringkasan (`/ringkasan`) | Jumlah per status, total porsi, nilai pesanan, menu terlaris |
+
+Entitas: `menu` (seed) dan `pesanan`. Aturan bisnis: jumlah 1–10, menu habis tidak bisa dipesan (422),
+status hanya diproses → siap sekali (409), total dihitung server. API JSON tersedia di `/api/...`.
+
+## Endpoint operasional
+`/health` (proses), `/ready` (database), `/version` (versi, commit, environment), `/metrics.json`, `/dashboard`.
+Setiap respons membawa header `X-Request-ID`; log JSON per baris ke stdout (request + span `db.*`).
+
+## Menjalankan lokal (tanpa container)
+```bash
+python -m venv .venv && . .venv/bin/activate      # Windows: .venv\Scripts\activate
+pip install -r requirements-dev.txt
+python -m pytest
+python -m flask --app app.wsgi run --port 8190    # http://127.0.0.1:8190
+```
+
+## Deploy (staging & production demo di satu mesin)
+Prasyarat: Docker + Compose v2, bash, python3. Image dari pipeline: `ghcr.io/<owner>/<repo>@sha256:<digest>`.
+```bash
+bash scripts/deploy.sh staging    ghcr.io/<owner>/<repo>@sha256:<digest>
+bash scripts/deploy.sh production ghcr.io/<owner>/<repo>@sha256:<digest>
+bash scripts/rollback.sh staging
+bash scripts/backup.sh staging
+bash scripts/restore.sh staging ~/kantin-deploy/staging/backups/<file>.db
+```
+| | staging | production demo |
+|---|---|---|
+| Compose project / volume | `kantin-staging` / `kantin-staging_data` | `kantin-prod` / `kantin-prod_data` |
+| Port | `127.0.0.1:8181` | `127.0.0.1:8182` |
+| Secret | `~/kantin-deploy/staging/secret_key.txt` | `~/kantin-deploy/production/secret_key.txt` |
+| Fault terkontrol | boleh (`--fault error\|slow`) | ditolak |

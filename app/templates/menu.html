@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Menu{% endblock %}
+{% block content %}
+<h1>Menu hari ini</h1>
+<p class="lead">Pilih menu, isi nama dan jumlah porsi. Pesanan masuk ke dapur dengan status <strong>diproses</strong>.</p>
+
+<form class="card order-form" method="post" action="{{ url_for('bisnis.form_pesan') }}">
+  <fieldset class="menu-grid">
+    <legend>Menu</legend>
+    {% for m in menu %}
+    <label class="menu-item{% if not m.tersedia %} habis{% endif %}">
+      <input type="radio" name="menu_id" value="{{ m.id }}" required
+             {% if not m.tersedia %}disabled{% endif %}
+             {% if form.get('menu_id') == m.id|string %}checked{% endif %}>
+      <span class="menu-name">{{ m.nama }}</span>
+      <span class="menu-meta">{{ m.kategori }} · {{ m.harga|rupiah }}</span>
+      {% if not m.tersedia %}<span class="tag">Habis</span>{% endif %}
+    </label>
+    {% endfor %}
+  </fieldset>
+  <div class="fields">
+    <label>Nama pemesan
+      <input name="nama_pemesan" maxlength="40" required value="{{ form.get('nama_pemesan', '') }}" autocomplete="off">
+    </label>
+    <label>Jumlah porsi
+      <input name="jumlah" type="number" min="1" max="10" value="{{ form.get('jumlah', 1) }}" required>
+    </label>
+    <button type="submit">Buat pesanan</button>
+  </div>
+</form>
+{% endblock %}

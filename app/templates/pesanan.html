@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Pesanan{% endblock %}
+{% block content %}
+<h1>Daftar pesanan</h1>
+<p class="lead">Pesanan terbaru di atas. Tandai <strong>siap</strong> setelah makanan selesai disiapkan.</p>
+{% if pesanan %}
+<div class="table-wrap">
+<table>
+  <thead><tr><th>#</th><th>Pemesan</th><th>Menu</th><th class="num">Porsi</th><th class="num">Total</th><th>Status</th><th>Dibuat (UTC)</th><th></th></tr></thead>
+  <tbody>
+  {% for p in pesanan %}
+    <tr>
+      <td>{{ p.id }}</td>
+      <td>{{ p.nama_pemesan }}</td>
+      <td>{{ p.menu }}</td>
+      <td class="num">{{ p.jumlah }}</td>
+      <td class="num">{{ p.total|rupiah }}</td>
+      <td><span class="status status-{{ p.status }}">{{ p.status }}</span></td>
+      <td>{{ p.dibuat_pada.replace('T', ' ')[:16] }}</td>
+      <td>
+        {% if p.status == 'diproses' %}
+        <form method="post" action="{{ url_for('bisnis.form_siap', pesanan_id=p.id) }}">
+          <button class="small" type="submit">Tandai siap</button>
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<p class="card empty">Belum ada pesanan. <a href="{{ url_for('bisnis.halaman_menu') }}">Buat pesanan pertama</a>.</p>
+{% endif %}
+{% endblock %}

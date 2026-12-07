@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<h1>Dashboard operasional</h1>
+<p class="lead">Metrics hanya dari transaksi bisnis (menu, pesanan, ringkasan). Input tidak valid (4xx) dihitung terpisah.</p>
+<p id="state" class="alert alert-NO_DATA" role="status">Memuat…</p>
+<p id="reasons" class="reasons"></p>
+<dl class="stats">
+  <div class="card"><dt>Request valid di window</dt><dd id="n">—</dd></div>
+  <div class="card"><dt>Success rate</dt><dd id="success">—</dd></div>
+  <div class="card"><dt>Error rate</dt><dd id="error">—</dd></div>
+  <div class="card"><dt>P95 server (ms)</dt><dd id="p95">—</dd></div>
+  <div class="card"><dt>Valid / error sejak start</dt><dd id="totals">—</dd></div>
+  <div class="card"><dt>Input tidak valid (4xx)</dt><dd id="invalid">—</dd></div>
+</dl>
+<p class="rules" id="rules"></p>
+<p class="rules">Request ID terakhir: <code id="rid">—</code> · Fault mode: <code id="fault">—</code> · Diperbarui: <span id="updated">—</span></p>
+<script>
+const $ = id => document.getElementById(id);
+async function refresh() {
+  try {
+    const [m, v] = await Promise.all([
+      fetch('/metrics.json', {cache: 'no-store'}).then(r => { if (!r.ok) throw Error(); return r.json(); }),
+      fetch('/version', {cache: 'no-store'}).then(r => r.json()),
+    ]);
+    $('state').className = 'alert alert-' + m.alert;
+    $('state').textContent = m.alert;
+    $('reasons').textContent = m.reasons.join(' · ');
+    $('n').textContent = m.window_n + ' / ' + m.window_size;
+    $('success').textContent = m.success_pct === null ? '—' : m.success_pct + '%';
+    $('error').textContent = m.error_pct === null ? '—' : m.error_pct + '%';
+    $('p95').textContent = m.p95_ms ?? '—';
+    $('totals').textContent = m.valid_total + ' / ' + m.errors_total;
+    $('invalid').textContent = m.invalid_total;
+    $('rules').textContent = 'Window ' + m.window_size + ' request valid terakhir (bukan window waktu), minimal ' +
+      m.min_samples + ' sampel. FIRING jika error > ' + m.error_threshold_pct + '% atau P95 > ' +
+      m.latency_threshold_ms + ' ms (' + m.p95_method + '). NO_DATA jika sampel kurang atau tidak ada traffic > ' +
+      m.stale_after_seconds + ' detik.';
+    $('rid').textContent = m.latest_request_id ?? '—';
+    $('fault').textContent = v.fault_mode;
+    $('updated').textContent = new Date().toLocaleTimeString('id-ID');
+  } catch (e) {
+    $('state').className = 'alert alert-ERROR';
+    $('state').textContent = 'ERROR: metrics tidak dapat diambil';
+    $('reasons').textContent = 'Angka terakhir tidak membuktikan keadaan layanan saat ini.';
+  }
+}
+refresh(); setInterval(refresh, 2000);
+</script>
+{% endblock %}

@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Ringkasan{% endblock %}
+{% block content %}
+<h1>Ringkasan pesanan</h1>
+<dl class="stats">
+  <div class="card"><dt>Total pesanan</dt><dd>{{ r.total_pesanan }}</dd></div>
+  <div class="card"><dt>Diproses</dt><dd>{{ r.per_status.diproses }}</dd></div>
+  <div class="card"><dt>Siap</dt><dd>{{ r.per_status.siap }}</dd></div>
+  <div class="card"><dt>Total porsi</dt><dd>{{ r.total_porsi }}</dd></div>
+  <div class="card wide"><dt>Nilai pesanan</dt><dd>{{ r.total_nilai|rupiah }}</dd></div>
+</dl>
+<h2>Menu terlaris</h2>
+{% if r.menu_terlaris %}
+<table>
+  <thead><tr><th>Menu</th><th class="num">Porsi</th><th class="num">Nilai</th></tr></thead>
+  <tbody>{% for t in r.menu_terlaris %}<tr><td>{{ t.menu }}</td><td class="num">{{ t.porsi }}</td><td class="num">{{ t.nilai|rupiah }}</td></tr>{% endfor %}</tbody>
+</table>
+{% else %}<p class="card empty">Belum ada data.</p>{% endif %}
+{% endblock %}

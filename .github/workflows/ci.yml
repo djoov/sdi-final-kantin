@@ -1,0 +1,27 @@
+name: CI
+
+# Setiap push branch dan pull request: pemeriksaan kode + tes bisnis. Tes gagal => merah.
+# Hanya berjalan di runner GitHub-hosted (bukan self-hosted), aman untuk PR dari fork.
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dependency
+        run: pip install -r requirements-dev.txt
+      - name: Pemeriksaan sintaks
+        run: python -m compileall -q app scripts tests
+      - name: Tes bisnis dan operasional
+        run: python -m pytest -v

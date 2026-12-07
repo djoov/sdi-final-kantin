@@ -1,0 +1,135 @@
+name: Release
+
+# Tag vX.Y.Z => tes => build image => push GHCR (tag versi + sha) => scan + SBOM
+# => deploy staging (otomatis, self-hosted runner di mesin target) => smoke test
+# => persetujuan environment "production" => promosi image dengan DIGEST YANG SAMA.
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements-dev.txt
+      - run: python -m pytest -v
+      - name: Tag harus sama dengan file VERSION
+        run: test "${GITHUB_REF_NAME}" = "v$(cat VERSION)"
+
+  build:
+    needs: test
+    runs-on: ubuntu-latest
+    outputs:
+      image: ${{ steps.meta.outputs.image }}
+      digest: ${{ steps.push.outputs.digest }}
+      version: ${{ steps.meta.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Metadata rilis
+        id: meta
+        run: |
+          echo "image=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+          echo "version=$(cat VERSION)" >> "$GITHUB_OUTPUT"
+          echo "short=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+          echo "created=$(date -u +%FT%TZ)" >> "$GITHUB_OUTPUT"
+          echo "start=$(date +%s)" >> "$GITHUB_OUTPUT"
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/setup-buildx-action@v3
+      - name: Build dan push
+        id: push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          provenance: false
+          sbom: false
+          tags: |
+            ${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.version }}
+            ${{ steps.meta.outputs.image }}:sha-${{ steps.meta.outputs.short }}
+          build-args: |
+            APP_VERSION=${{ steps.meta.outputs.version }}
+            GIT_COMMIT=${{ github.sha }}
+            BUILD_TIME=${{ steps.meta.outputs.created }}
+            SOURCE_URL=${{ github.server_url }}/${{ github.repository }}
+      - name: Scan vulnerability dan SBOM (Trivy)
+        env:
+          REF: ${{ steps.meta.outputs.image }}@${{ steps.push.outputs.digest }}
+        run: |
+          mkdir -p evidence
+          BUILD_SECONDS=$(( $(date +%s) - ${{ steps.meta.outputs.start }} ))
+          docker pull --quiet "$REF"
+          SIZE=$(docker image inspect --format '{{.Size}}' "$REF")
+          TRIVY="docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v $PWD/evidence:/out aquasec/trivy:0.76.2"
+          $TRIVY image --quiet --format json --output /out/vulnerabilities.json "$REF"
+          $TRIVY image --quiet --format cyclonedx --output /out/sbom.cdx.json "$REF"
+          jq -n --arg image "$REF" --arg version "${{ steps.meta.outputs.version }}" --arg commit "$GITHUB_SHA" \
+                --arg run "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+                --argjson build_seconds "$BUILD_SECONDS" --argjson size "$SIZE" \
+                '{image:$image, version:$version, commit:$commit, workflow_run:$run, build_seconds:$build_seconds, image_size_bytes:$size}' \
+                > evidence/release.json
+          {
+            echo "### Rilis v${{ steps.meta.outputs.version }}"
+            echo "- Image: \`$REF\`"
+            echo "- Commit: \`$GITHUB_SHA\` · build ${BUILD_SECONDS}s · ukuran $((SIZE/1024/1024)) MiB"
+            echo "- Temuan per severity:"
+            jq -r '[.Results[]?.Vulnerabilities[]?.Severity] | group_by(.) | map("  - \(.[0]): \(length)") | .[]' evidence/vulnerabilities.json
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-evidence-${{ steps.meta.outputs.version }}
+          path: evidence/
+      - name: Gate keamanan (CRITICAL yang sudah ada perbaikan memblokir rilis)
+        env:
+          REF: ${{ steps.meta.outputs.image }}@${{ steps.push.outputs.digest }}
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.76.2 \
+            image --quiet --severity CRITICAL --ignore-unfixed --exit-code 1 "$REF"
+
+  deploy-staging:
+    needs: build
+    runs-on: [self-hosted, kantin]
+    environment:
+      name: staging
+      url: http://127.0.0.1:8181
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Login GHCR
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - name: Deploy + smoke test staging
+        run: bash scripts/deploy.sh staging "${{ needs.build.outputs.image }}@${{ needs.build.outputs.digest }}"
+
+  deploy-production:
+    needs: [build, deploy-staging]
+    runs-on: [self-hosted, kantin]
+    environment:
+      name: production
+      url: http://127.0.0.1:8182
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Login GHCR
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - name: Promosi digest yang sama + smoke test production
+        run: bash scripts/deploy.sh production "${{ needs.build.outputs.image }}@${{ needs.build.outputs.digest }}"

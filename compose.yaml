@@ -1,0 +1,39 @@
+# Satu file Compose untuk staging dan production demo. Perbedaan environment hanya dari
+# deploy/<env>.env (nama proyek, port, APP_ENV) dan file rilis yang ditulis scripts/deploy.sh
+# (IMAGE berdigest, FAULT_MODE, lokasi secret). Nama proyek berbeda => volume data berbeda.
+name: ${COMPOSE_PROJECT_NAME:?COMPOSE_PROJECT_NAME wajib}
+
+services:
+  app:
+    image: ${IMAGE:?IMAGE wajib berupa registry/nama@sha256:digest}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${HOST_PORT:?HOST_PORT wajib}:8000"
+    environment:
+      APP_ENV: ${APP_ENV:?APP_ENV wajib}
+      FAULT_MODE: ${FAULT_MODE:-normal}
+      SECRET_KEY_FILE: /run/secrets/app_secret_key
+      DATABASE_PATH: /data/kantin.db
+    secrets:
+      - app_secret_key
+    volumes:
+      - data:/data
+    read_only: true
+    tmpfs:
+      - /tmp:size=32m,noexec,nosuid
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/ready', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+
+secrets:
+  app_secret_key:
+    file: ${SECRET_FILE:?SECRET_FILE wajib}
+
+volumes:
+  data:
