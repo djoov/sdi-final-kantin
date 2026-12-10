@@ -42,6 +42,16 @@ def validate_pesanan(data):
     return nama, menu_id, jumlah
 
 
+def parse_status(value):
+    """Filter status opsional dari query `?status=`. Kosong/tidak ada = semua status."""
+    status = (value or "").strip().lower()
+    if not status:
+        return None
+    if status not in db.STATUS:
+        raise BusinessError(400, "status harus salah satu dari: " + ", ".join(db.STATUS))
+    return status
+
+
 def buat_pesanan(data):
     nama, menu_id, jumlah = validate_pesanan(data)
     menu = db.get_menu(menu_id)
@@ -75,6 +85,8 @@ def _business_error(err):
     target = "bisnis.halaman_pesanan" if request.endpoint == "bisnis.form_siap" else "bisnis.halaman_menu"
     if request.endpoint == "bisnis.form_pesan":
         return render_template("menu.html", menu=db.list_menu(), form=request.form), err.status
+    if request.endpoint == "bisnis.halaman_pesanan":
+        return render_template("pesanan.html", **_konteks_pesanan(None)), err.status
     return redirect(url_for(target)), 303
 
 
@@ -85,7 +97,9 @@ def api_menu():
 
 @bp.get("/api/pesanan")
 def api_list_pesanan():
-    return _json({"pesanan": db.list_pesanan()})
+    status = parse_status(request.args.get("status"))
+    pesanan = db.list_pesanan(status=status)
+    return _json({"pesanan": pesanan, "filter": {"status": status}, "jumlah": len(pesanan)})
 
 
 @bp.post("/api/pesanan")
@@ -127,9 +141,16 @@ def form_pesan():
     return redirect(url_for("bisnis.halaman_pesanan")), 303
 
 
+def _konteks_pesanan(status):
+    """Variabel templat pesanan.html. UI filter (v1.1.0) cukup memakai status_filter,
+    status_options dan jumlah_per_status; tautan filter: url_for('bisnis.halaman_pesanan', status=...)."""
+    return {"pesanan": db.list_pesanan(status=status), "status_filter": status,
+            "status_options": db.STATUS, "jumlah_per_status": db.jumlah_per_status()}
+
+
 @bp.get("/pesanan")
 def halaman_pesanan():
-    return render_template("pesanan.html", pesanan=db.list_pesanan())
+    return render_template("pesanan.html", **_konteks_pesanan(parse_status(request.args.get("status"))))
 
 
 @bp.post("/pesanan/<int:pesanan_id>/siap")
