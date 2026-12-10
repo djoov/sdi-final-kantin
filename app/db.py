@@ -122,10 +122,22 @@ def get_pesanan(pesanan_id):
         return dict(row) if row else None
 
 
-def list_pesanan(limit=200):
+def list_pesanan(limit=200, status=None):
+    """Daftar pesanan terbaru; `status` opsional (salah satu STATUS) memakai idx_pesanan_status."""
+    if status is not None and status not in STATUS:
+        raise ValueError("status tidak dikenal")
+    where, params = (" WHERE p.status = ?", (status, limit)) if status else ("", (limit,))
     with _span("list_pesanan"):
-        rows = get_db().execute(_PESANAN_SELECT + " ORDER BY p.id DESC LIMIT ?", (limit,))
+        rows = get_db().execute(_PESANAN_SELECT + where + " ORDER BY p.id DESC LIMIT ?", params)
         return [dict(r) for r in rows]
+
+
+def jumlah_per_status():
+    with _span("count_per_status"):
+        counts = {s: 0 for s in STATUS}
+        for row in get_db().execute("SELECT status, COUNT(*) AS n FROM pesanan GROUP BY status"):
+            counts[row["status"]] = row["n"]
+        return counts
 
 
 def mark_siap(pesanan_id):
@@ -141,10 +153,8 @@ def mark_siap(pesanan_id):
 
 def ringkasan():
     db = get_db()
+    per_status = jumlah_per_status()
     with _span("ringkasan"):
-        per_status = {s: 0 for s in STATUS}
-        for row in db.execute("SELECT status, COUNT(*) AS n FROM pesanan GROUP BY status"):
-            per_status[row["status"]] = row["n"]
         totals = db.execute("SELECT COUNT(*) AS n, COALESCE(SUM(total), 0) AS nilai, "
                             "COALESCE(SUM(jumlah), 0) AS porsi FROM pesanan").fetchone()
         terlaris = [dict(r) for r in db.execute(
