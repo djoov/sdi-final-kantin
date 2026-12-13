@@ -247,3 +247,23 @@ def test_p95_nearest_rank_dan_aturan_alert():
     m.record(503, 10, "r")
     assert m.snapshot()["alert"] == "FIRING"
     assert m.snapshot(now=time.time() + 61)["alert"] == "NO_DATA"
+
+
+def test_ui_filter_tab_dan_hitungan_di_halaman_pesanan(client):
+    _tiga_pesanan_satu_siap(client)
+    page = client.get("/pesanan?status=diproses").get_data(as_text=True)
+    assert 'aria-label="Filter status pesanan"' in page
+    assert page.count('aria-current="true"') == 1
+    assert 'href="/pesanan?status=siap"' in page
+    assert "P0" in page and "P2" in page and "P1" not in page
+    semua = client.get("/pesanan").get_data(as_text=True)
+    assert semua.count('aria-current="true"') == 1
+    assert "P0" in semua and "P1" in semua and "P2" in semua
+
+
+def test_ui_filter_kosong_menampilkan_pesan_dan_tautan_semua(client):
+    pesan(client)
+    page = client.get("/pesanan?status=siap").get_data(as_text=True)
+    assert "Tidak ada pesanan berstatus" in page
+    assert "Tampilkan semua" in page
+    assert "Belum ada pesanan" not in page
