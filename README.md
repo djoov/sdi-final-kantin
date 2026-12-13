@@ -14,7 +14,16 @@ Anggota: Nur Akhmad Van Jouvi (2314000024), Masdani.
 | Ringkasan (`/ringkasan`) | Jumlah per status, total porsi, nilai pesanan, menu terlaris |
 
 Entitas: `menu` (seed) dan `pesanan`. Aturan bisnis: jumlah 1–10, menu habis tidak bisa dipesan (422),
-status hanya diproses → siap sekali (409), total dihitung server. API JSON tersedia di `/api/...`.
+status hanya diproses → siap sekali (409), total dihitung server.
+
+| API | Keterangan |
+|---|---|
+| `GET /api/menu` | Daftar menu |
+| `GET /api/pesanan[?status=diproses\|siap]` | Daftar pesanan, filter status opsional (v1.1.0); status lain → 400 |
+| `POST /api/pesanan` | Body `{"nama_pemesan", "menu_id", "jumlah"}` → 201 |
+| `GET /api/pesanan/<id>` | Detail pesanan |
+| `POST /api/pesanan/<id>/siap` | Ubah status diproses → siap |
+| `GET /api/ringkasan` | Ringkasan per status, porsi, nilai, menu terlaris |
 
 ## Endpoint operasional
 `/health` (proses), `/ready` (database), `/version` (versi, commit, environment), `/metrics.json`, `/dashboard`.

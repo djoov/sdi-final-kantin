@@ -86,6 +86,59 @@ def test_status_hanya_bisa_diproses_ke_siap_sekali(client):
     assert client.post("/api/pesanan/999/siap").status_code == 404
 
 
+def _tiga_pesanan_satu_siap(client):
+    ids = [pesan(client, nama_pemesan="P%d" % i).get_json()["pesanan"]["id"] for i in range(3)]
+    client.post("/api/pesanan/%d/siap" % ids[1])
+    return ids
+
+
+@pytest.mark.parametrize("status,expected", [("siap", 1), ("diproses", 2), ("", 3), ("SIAP", 1)])
+def test_filter_status_api(client, status, expected):
+    _tiga_pesanan_satu_siap(client)
+    body = client.get("/api/pesanan", query_string={"status": status}).get_json()
+    assert body["jumlah"] == expected == len(body["pesanan"])
+    if status:
+        assert {p["status"] for p in body["pesanan"]} == {status.lower()}
+        assert body["filter"]["status"] == status.lower()
+    else:
+        assert body["filter"]["status"] is None
+
+
+def test_filter_status_tidak_dikenal_400_dan_dihitung_input_tidak_valid(client):
+    res = client.get("/api/pesanan?status=batal")
+    assert res.status_code == 400
+    assert "diproses, siap" in res.get_json()["error"]
+    assert client.get("/metrics.json").get_json()["invalid_total"] == 1
+
+
+def test_filter_status_halaman_pesanan(client):
+    ids = _tiga_pesanan_satu_siap(client)
+    page = client.get("/pesanan?status=siap").get_data(as_text=True)
+    assert "P1" in page and "P0" not in page and "P2" not in page
+    assert client.get("/pesanan?status=siap").status_code == 200
+    bad = client.get("/pesanan?status=batal")
+    assert bad.status_code == 400
+    assert "status harus salah satu" in bad.get_data(as_text=True)
+    assert len(ids) == 3
+
+
+def test_konteks_templat_untuk_ui_filter(make_app):
+    app = make_app()
+    c = app.test_client()
+    _tiga_pesanan_satu_siap(c)
+    captured = {}
+    from flask import template_rendered
+
+    def record(sender, template, context, **extra):
+        captured.update(context)
+    template_rendered.connect(record, app)
+    c.get("/pesanan?status=diproses")
+    template_rendered.disconnect(record, app)
+    assert captured["status_filter"] == "diproses"
+    assert tuple(captured["status_options"]) == ("diproses", "siap")
+    assert captured["jumlah_per_status"] == {"diproses": 2, "siap": 1}
+
+
 def test_ringkasan_menghitung_status_dan_nilai(client):
     es = menu_by_name(client, "Es Teh Manis")
     mie = menu_by_name(client, "Mie Ayam")
