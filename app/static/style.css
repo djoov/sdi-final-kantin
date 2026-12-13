@@ -7,7 +7,7 @@
 .env-production { --env: #2f7d4f; }
 * { box-sizing: border-box; }
 body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
-.wrap { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
+.wrap { max-width: 1040px; margin: 0 auto; padding-left: 20px; padding-right: 20px; }
 .top { background: var(--card); border-bottom: 3px solid var(--env); }
 .top-row { display: flex; align-items: center; gap: 24px; min-height: 60px; flex-wrap: wrap; }
 .brand { font-weight: 700; font-size: 19px; color: var(--accent); text-decoration: none; }
@@ -52,6 +52,12 @@ td form { margin: 0; }
 .status-diproses { background: #fff1d6; color: var(--warn); }
 .status-siap { background: #e3f2e8; color: var(--ok); }
 .empty { color: var(--muted); }
+.filter-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 16px; }
+.filter-tabs a { color: var(--ink); text-decoration: none; padding: 7px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); font-size: 15px; }
+.filter-tabs a:hover { border-color: var(--accent); }
+.filter-tabs a[aria-current="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+.filter-tabs .count { font-size: 12px; font-weight: 600; margin-left: 4px; padding: 1px 7px; border-radius: 999px; background: var(--bg); color: var(--muted); }
+.filter-tabs a[aria-current="true"] .count { background: rgba(255,255,255,.2); color: #fff; }
 .stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; margin: 0; }
 .stats dt { color: var(--muted); font-size: 14px; }
 .stats dd { margin: 6px 0 0; font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; }

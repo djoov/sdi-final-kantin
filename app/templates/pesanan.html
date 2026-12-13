@@ -3,6 +3,12 @@
 {% block content %}
 <h1>Daftar pesanan</h1>
 <p class="lead">Pesanan terbaru di atas. Tandai <strong>siap</strong> setelah makanan selesai disiapkan.</p>
+<nav class="filter-tabs" aria-label="Filter status pesanan">
+  <a href="{{ url_for('bisnis.halaman_pesanan') }}"{% if not status_filter %} aria-current="true"{% endif %}>Semua <span class="count">{{ jumlah_per_status.values()|sum }}</span></a>
+  {% for s in status_options %}
+  <a href="{{ url_for('bisnis.halaman_pesanan', status=s) }}"{% if status_filter == s %} aria-current="true"{% endif %}>{{ s|capitalize }} <span class="count">{{ jumlah_per_status[s] }}</span></a>
+  {% endfor %}
+</nav>
 {% if pesanan %}
 <div class="table-wrap">
 <table>
@@ -29,6 +35,8 @@
   </tbody>
 </table>
 </div>
+{% elif status_filter %}
+<p class="card empty">Tidak ada pesanan berstatus <strong>{{ status_filter }}</strong>. <a href="{{ url_for('bisnis.halaman_pesanan') }}">Tampilkan semua</a>.</p>
 {% else %}
 <p class="card empty">Belum ada pesanan. <a href="{{ url_for('bisnis.halaman_menu') }}">Buat pesanan pertama</a>.</p>
 {% endif %}
