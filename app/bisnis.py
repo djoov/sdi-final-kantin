@@ -52,6 +52,14 @@ def parse_status(value):
     return status
 
 
+def status_aman(value):
+    """Filter status untuk redirect: nilai tidak valid diabaikan (tidak jadi 400)."""
+    try:
+        return parse_status(value)
+    except BusinessError:
+        return None
+
+
 def buat_pesanan(data):
     nama, menu_id, jumlah = validate_pesanan(data)
     menu = db.get_menu(menu_id)
@@ -82,12 +90,13 @@ def _business_error(err):
     if request.path.startswith("/api/"):
         return _json({"error": err.message}, err.status)
     flash(err.message, "error")
-    target = "bisnis.halaman_pesanan" if request.endpoint == "bisnis.form_siap" else "bisnis.halaman_menu"
     if request.endpoint == "bisnis.form_pesan":
         return render_template("menu.html", menu=db.list_menu(), form=request.form), err.status
     if request.endpoint == "bisnis.halaman_pesanan":
         return render_template("pesanan.html", **_konteks_pesanan(None)), err.status
-    return redirect(url_for(target)), 303
+    if request.endpoint == "bisnis.form_siap":
+        return redirect(url_for("bisnis.halaman_pesanan", status=status_aman(request.form.get("status")))), 303
+    return redirect(url_for("bisnis.halaman_menu")), 303
 
 
 @bp.get("/api/menu")
@@ -157,7 +166,7 @@ def halaman_pesanan():
 def form_siap(pesanan_id):
     tandai_siap(pesanan_id)
     flash("Pesanan #%d ditandai siap" % pesanan_id, "ok")
-    return redirect(url_for("bisnis.halaman_pesanan")), 303
+    return redirect(url_for("bisnis.halaman_pesanan", status=status_aman(request.form.get("status")))), 303
 
 
 @bp.get("/ringkasan")

@@ -267,3 +267,23 @@ def test_ui_filter_kosong_menampilkan_pesan_dan_tautan_semua(client):
     assert "Tidak ada pesanan berstatus" in page
     assert "Tampilkan semua" in page
     assert "Belum ada pesanan" not in page
+
+
+def test_filter_tetap_setelah_tandai_siap_dari_halaman_pesanan(client):
+    ids = _tiga_pesanan_satu_siap(client)
+    page = client.get("/pesanan?status=diproses").get_data(as_text=True)
+    assert 'name="status" value="diproses"' in page
+    res = client.post("/pesanan/%d/siap" % ids[0], data={"status": "diproses"})
+    assert res.status_code == 303
+    assert "status=diproses" in res.headers["Location"]
+    # tanpa filter -> kembali ke daftar semua; nilai tidak valid diabaikan (bukan 400)
+    assert client.post("/pesanan/%d/siap" % ids[2], data={"status": ""}).headers["Location"].endswith("/pesanan")
+    res = client.post("/pesanan/%d/siap" % ids[1], data={"status": "batal"})
+    assert res.status_code == 303 and res.headers["Location"].endswith("/pesanan")
+
+
+def test_filter_tetap_saat_tandai_siap_gagal(client):
+    ids = _tiga_pesanan_satu_siap(client)
+    res = client.post("/pesanan/%d/siap" % ids[1], data={"status": "siap"})  # sudah siap -> 409
+    assert res.status_code == 303
+    assert "status=siap" in res.headers["Location"]
