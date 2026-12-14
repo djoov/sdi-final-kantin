@@ -26,6 +26,7 @@
       <td>
         {% if p.status == 'diproses' %}
         <form method="post" action="{{ url_for('bisnis.form_siap', pesanan_id=p.id) }}">
+          <input type="hidden" name="status" value="{{ status_filter or '' }}">
           <button class="small" type="submit">Tandai siap</button>
         </form>
         {% endif %}
