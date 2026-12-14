@@ -287,3 +287,8 @@ def test_filter_tetap_saat_tandai_siap_gagal(client):
     res = client.post("/pesanan/%d/siap" % ids[1], data={"status": "siap"})  # sudah siap -> 409
     assert res.status_code == 303
     assert "status=siap" in res.headers["Location"]
+
+def test_DRILL_SIMULASI_pipeline_gagal(client):
+    """SIMULASI drill 1: sengaja gagal untuk membuktikan CI menghentikan rilis."""
+    res = pesan(client)
+    assert res.get_json()["pesanan"]["total"] == 0  # salah dengan sengaja
