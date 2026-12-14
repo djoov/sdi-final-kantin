@@ -29,6 +29,10 @@ status hanya diproses → siap sekali (409), total dihitung server.
 `/health` (proses), `/ready` (database), `/version` (versi, commit, environment), `/metrics.json`, `/dashboard`.
 Setiap respons membawa header `X-Request-ID`; log JSON per baris ke stdout (request + span `db.*`).
 
+## Dokumentasi
+- [docs/runbook.md](docs/runbook.md): rilis, rollback, backup, restore, dan troubleshooting.
+- [docs/arsitektur.md](docs/arsitektur.md): diagram alur GitHub, mesin target, dan isi aplikasi.
+
 ## Prasyarat
 - **Git**
 - **Python 3.12** (diuji dengan 3.12.6; image container memakai `python:3.12-slim`)
