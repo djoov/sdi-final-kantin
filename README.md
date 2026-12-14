@@ -3,8 +3,9 @@
 Aplikasi web pemesanan kantin sederhana untuk membuktikan siklus rilis: build → rilis → pantau → pulihkan.
 Anggota: Nur Akhmad Van Jouvi (2314000024), Masdani.
 
-> Status: **tahap 1** — aplikasi, tes, container, skrip deploy dan workflow selesai ditulis.
-> Bagian yang belum diuji end-to-end (pipeline GitHub, self-hosted runner) masih berstatus **rencana**.
+> Status: **v1.0.0** sudah dirilis lewat pipeline GitHub Actions (test → build → GHCR → staging → persetujuan → production)
+> dan berjalan di mesin target. **v1.1.0** (filter status pesanan) sedang disiapkan di branch `release/v1.1.0`.
+> Drill pipeline gagal (issue #7) sudah dijalankan. Perubahan tiap versi ada di [CHANGELOG.md](CHANGELOG.md).
 
 ## Fitur bisnis
 | Layar | Fungsi |
