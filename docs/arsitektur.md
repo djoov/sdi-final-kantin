@@ -85,7 +85,7 @@ flowchart LR
 ```
 
 - `/health`: proses hidup (tidak memeriksa database). `/ready`: database dapat dibuka dan di-query (503 bila tidak).
-- `/version`: versi, commit, waktu build, environment, dan `fault_mode` yang ditanam saat build.
+- `/version`: versi, commit, dan waktu build (ditanam saat build), environment, serta `fault_mode` (konfigurasi runtime dari rilis, bukan dari image).
 - `/metrics.json` dan `/dashboard`: success rate, P95 (nearest rank), dan status alert OK / FIRING / NO_DATA.
 - Setiap respons membawa header `X-Request-ID`; setiap baris log JSON memuat `request_id` yang sama, dan span `db.*`
   terhubung ke span `http.request` lewat `parent_span_id`.

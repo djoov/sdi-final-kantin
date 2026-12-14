@@ -95,11 +95,19 @@ Skrip men-deploy ulang image dan konfigurasi dari `previous.env` lewat `deploy.s
 sehingga ada smoke test dan downtime tercatat.
 
 **Verifikasi**
+
+Catat dulu isi `previous.env` **sebelum** rollback; itulah tujuan rollback (`IMAGE` dan `FAULT_MODE`):
 ```bash
-curl -s http://127.0.0.1:8182/version                    # versi harus kembali ke versi lama
+cat ~/kantin-deploy/production/previous.env
+```
+Setelah rollback:
+```bash
+curl -s http://127.0.0.1:8182/version                    # versi dan fault_mode harus sama dengan tujuan di previous.env
 tail -n 1 ~/kantin-deploy/production/history.jsonl       # "result": "success"
 ```
-Buka `/dashboard`; setelah kira-kira 20 request status kembali **OK**.
+`version` harus sama dengan versi image di `previous.env`, dan `fault_mode` harus sama dengan `FAULT_MODE` di berkas itu.
+Bila rilis sebelumnya memakai image yang sama dengan konfigurasi berbeda (mis. drill `--fault`), versinya tidak berubah
+dan yang berubah hanya `fault_mode`. Buka `/dashboard`; setelah kira-kira 20 request status kembali **OK**.
 
 **Bila gagal / perlu diketahui**
 - `tidak ada rilis sebelumnya`: baru satu rilis yang pernah dipasang; belum ada tujuan rollback.
