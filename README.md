@@ -3,9 +3,8 @@
 Aplikasi web pemesanan kantin sederhana untuk membuktikan siklus rilis: build → rilis → pantau → pulihkan.
 Anggota: Nur Akhmad Van Jouvi (2314000024), Masdani.
 
-> Status: **v1.0.0** sudah dirilis lewat pipeline GitHub Actions (test → build → GHCR → staging → persetujuan → production)
-> dan berjalan di mesin target. **v1.1.0** (filter status pesanan) sedang disiapkan di branch `release/v1.1.0`.
-> Drill pipeline gagal (issue #7) sudah dijalankan. Perubahan tiap versi ada di [CHANGELOG.md](CHANGELOG.md).
+> Status: versi terkini ada di file `VERSION`, riwayat perubahan di [CHANGELOG.md](CHANGELOG.md),
+> dan run rilis di tab **Actions** (workflow Release). Drill pipeline gagal didokumentasikan di issue #7.
 
 ## Fitur bisnis
 | Layar | Fungsi |
@@ -30,13 +29,53 @@ status hanya diproses → siap sekali (409), total dihitung server.
 `/health` (proses), `/ready` (database), `/version` (versi, commit, environment), `/metrics.json`, `/dashboard`.
 Setiap respons membawa header `X-Request-ID`; log JSON per baris ke stdout (request + span `db.*`).
 
+## Prasyarat
+- **Git**
+- **Python 3.12** (diuji dengan 3.12.6; image container memakai `python:3.12-slim`)
+- **Docker** (Engine atau Desktop), hanya untuk bagian container dan Deploy. Tidak diperlukan untuk menjalankan lokal biasa.
+- Port **8190** harus bebas.
+
 ## Menjalankan lokal (tanpa container)
 ```bash
-python -m venv .venv && . .venv/bin/activate      # Windows: .venv\Scripts\activate
+git clone https://github.com/djoov/sdi-final-kantin.git
+cd sdi-final-kantin
+```
+Linux / macOS / Git Bash:
+```bash
+python -m venv .venv
+. .venv/bin/activate
 pip install -r requirements-dev.txt
 python -m pytest
-python -m flask --app app.wsgi run --port 8190    # http://127.0.0.1:8190
+python -m flask --app app.wsgi run --port 8190
 ```
+Windows PowerShell (jalankan satu per satu; PowerShell 5.1 tidak mengenal `&&`):
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements-dev.txt
+python -m pytest
+python -m flask --app app.wsgi run --port 8190
+```
+Bila aktivasi ditolak dengan pesan "running scripts is disabled", jalankan
+`Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned` lalu ulangi aktivasinya.
+
+Buka tiga layar: `http://127.0.0.1:8190/` (Menu), `/pesanan` dan `/ringkasan`. Badge di kanan atas harus
+bertuliskan **LOCAL** dan versi sesuai file `VERSION`. Hentikan server dengan Ctrl+C.
+
+## Menjalankan sebagai container (lokal)
+Hanya untuk uji lokal; staging dan production dipasang lewat pipeline (lihat bagian Deploy).
+```bash
+docker build -t kantin:local --build-arg APP_VERSION=$(cat VERSION) .
+docker run --rm -p 8190:8000 kantin:local
+```
+PowerShell:
+```powershell
+$v = (Get-Content VERSION).Trim()
+docker build -t kantin:local --build-arg APP_VERSION=$v .
+docker run --rm -p 8190:8000 kantin:local
+```
+Buka `http://127.0.0.1:8190/version`: `version` sesuai `VERSION` dan `environment` bernilai `local`.
+Tanpa `--build-arg APP_VERSION`, versi yang tampil adalah `dev`.
 
 ## Benchmark (eksperimen kinerja)
 `scripts/bench.py` (pustaka standar saja) mengirim request ke server yang sedang berjalan dan mencetak JSON:
