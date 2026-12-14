@@ -38,6 +38,17 @@ python -m pytest
 python -m flask --app app.wsgi run --port 8190    # http://127.0.0.1:8190
 ```
 
+## Benchmark (eksperimen kinerja)
+`scripts/bench.py` (pustaka standar saja) mengirim request ke server yang sedang berjalan dan mencetak JSON:
+skenario, versi/commit dari `/version`, jumlah ok / 5xx / 4xx, `error_rate`, durasi, throughput, P50 dan P95.
+P95 memakai nearest rank `ceil(0.95*n)`, sama dengan dashboard (`app/telemetry.py`), jadi hasilnya bisa dibandingkan.
+Status 4xx dihitung terpisah (invalid) dan tidak masuk latensi; kegagalan koneksi dihitung sebagai 5xx. Exit code 1 bila ada 5xx.
+```bash
+python scripts/bench.py --base-url http://127.0.0.1:8190 --scenario ringkasan -n 100 -c 4   # GET /api/ringkasan
+python scripts/bench.py --base-url http://127.0.0.1:8190 --scenario pesan                    # POST /api/pesanan, payload tetap
+```
+Skenario `pesan` menambah `n` pesanan ke database. Untuk baseline dan sesudah perbaikan pakai `-n`, `-c`, mesin, dan kondisi awal data yang sama.
+
 ## Deploy (staging & production demo di satu mesin)
 Prasyarat: Docker + Compose v2, bash, python3. Image dari pipeline: `ghcr.io/<owner>/<repo>@sha256:<digest>`.
 ```bash
