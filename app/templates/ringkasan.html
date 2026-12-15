@@ -1,19 +1,42 @@
 {% extends "base.html" %}
 {% block title %}Ringkasan{% endblock %}
 {% block content %}
-<h1>Ringkasan pesanan</h1>
-<dl class="stats">
-  <div class="card"><dt>Total pesanan</dt><dd>{{ r.total_pesanan }}</dd></div>
-  <div class="card"><dt>Diproses</dt><dd>{{ r.per_status.diproses }}</dd></div>
-  <div class="card"><dt>Siap</dt><dd>{{ r.per_status.siap }}</dd></div>
-  <div class="card"><dt>Total porsi</dt><dd>{{ r.total_porsi }}</dd></div>
-  <div class="card wide"><dt>Nilai pesanan</dt><dd>{{ r.total_nilai|rupiah }}</dd></div>
-</dl>
+{% set total = r.total_pesanan %}
+{% set diproses = r.per_status.diproses %}
+{% set siap = r.per_status.siap %}
+<div class="page-head">
+  <h1>Ringkasan pesanan</h1>
+  <p class="lead">Rekap seluruh pesanan yang tersimpan di environment ini.</p>
+</div>
+
+<section class="card" aria-label="Rekap pesanan">
+  <dl class="summary">
+    <div><dt>Total pesanan</dt><dd>{{ total }}</dd></div>
+    <div><dt>Total porsi</dt><dd>{{ r.total_porsi }}</dd></div>
+    <div><dt>Nilai pesanan</dt><dd>{{ r.total_nilai|rupiah }}</dd></div>
+  </dl>
+  <div class="status-split">
+    <p class="status-split-head"><span>Status pesanan</span>{% if total %}<span><strong>{{ (siap * 100 / total)|round|int }}%</strong> sudah siap</span>{% endif %}</p>
+    {% if total %}
+    <div class="split-bar" aria-hidden="true">
+      <span class="seg-siap" style="width: {{ siap * 100 / total }}%"></span>
+      <span class="seg-diproses" style="width: {{ diproses * 100 / total }}%"></span>
+    </div>
+    {% endif %}
+    <ul class="legend">
+      <li class="l-siap">Siap <strong>{{ siap }}</strong></li>
+      <li class="l-diproses">Diproses <strong>{{ diproses }}</strong></li>
+    </ul>
+  </div>
+</section>
+
 <h2>Menu terlaris</h2>
 {% if r.menu_terlaris %}
+<div class="table-wrap">
 <table>
-  <thead><tr><th>Menu</th><th class="num">Porsi</th><th class="num">Nilai</th></tr></thead>
-  <tbody>{% for t in r.menu_terlaris %}<tr><td>{{ t.menu }}</td><td class="num">{{ t.porsi }}</td><td class="num">{{ t.nilai|rupiah }}</td></tr>{% endfor %}</tbody>
+  <thead><tr><th class="c-rank">#</th><th>Menu</th><th class="num">Porsi</th><th class="num">Nilai</th></tr></thead>
+  <tbody>{% for t in r.menu_terlaris %}<tr><td class="c-rank">{{ loop.index }}</td><td class="c-nama">{{ t.menu }}</td><td class="num">{{ t.porsi }}</td><td class="num">{{ t.nilai|rupiah }}</td></tr>{% endfor %}</tbody>
 </table>
-{% else %}<p class="card empty">Belum ada data.</p>{% endif %}
+</div>
+{% else %}<p class="card empty">Belum ada data. Menu terlaris muncul setelah ada pesanan. <a href="{{ url_for('bisnis.halaman_menu') }}">Buat pesanan</a>.</p>{% endif %}
 {% endblock %}

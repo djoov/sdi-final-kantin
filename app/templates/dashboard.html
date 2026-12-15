@@ -1,48 +1,71 @@
 {% extends "base.html" %}
 {% block title %}Dashboard{% endblock %}
 {% block content %}
-<h1>Dashboard operasional</h1>
-<p class="lead">Metrics hanya dari transaksi bisnis (menu, pesanan, ringkasan). Input tidak valid (4xx) dihitung terpisah.</p>
-<p id="state" class="alert alert-NO_DATA" role="status">Memuat…</p>
-<p id="reasons" class="reasons"></p>
-<dl class="stats">
-  <div class="card"><dt>Request valid di window</dt><dd id="n">—</dd></div>
-  <div class="card"><dt>Success rate</dt><dd id="success">—</dd></div>
-  <div class="card"><dt>Error rate</dt><dd id="error">—</dd></div>
-  <div class="card"><dt>P95 server (ms)</dt><dd id="p95">—</dd></div>
-  <div class="card"><dt>Valid / error sejak start</dt><dd id="totals">—</dd></div>
-  <div class="card"><dt>Input tidak valid (4xx)</dt><dd id="invalid">—</dd></div>
-</dl>
+<div class="page-head">
+  <h1>Dashboard operasional</h1>
+  <p class="lead">Metrics hanya dari transaksi bisnis (menu, pesanan, ringkasan). Input tidak valid (4xx) dihitung terpisah.</p>
+</div>
+
+<section id="panel" class="alert-panel alert-NO_DATA" aria-label="Status alert">
+  <p id="state" class="alert" role="status">Memuat…</p>
+  <p class="alert-label">Status alert</p>
+  <p id="reasons" class="reasons"></p>
+</section>
+
+<div class="metric-groups">
+  <section class="card metric-group" aria-labelledby="g-window">
+    <h2 id="g-window">Window: <span id="wsize">50</span> request valid terakhir</h2>
+    <dl class="metrics">
+      <div><dt>Request valid</dt><dd id="n">—</dd></div>
+      <div><dt>Success rate</dt><dd id="success">—</dd></div>
+      <div><dt>Error rate</dt><dd id="error">—</dd></div>
+      <div><dt>P95 server</dt><dd><span id="p95">—</span><small>ms</small></dd></div>
+    </dl>
+  </section>
+  <section class="card metric-group" aria-labelledby="g-start">
+    <h2 id="g-start">Sejak container start</h2>
+    <dl class="metrics">
+      <div><dt>Valid / error</dt><dd id="totals">—</dd></div>
+      <div><dt>Input tidak valid (4xx)</dt><dd id="invalid">—</dd></div>
+    </dl>
+  </section>
+</div>
+
 <p class="rules" id="rules"></p>
-<p class="rules">Request ID terakhir: <code id="rid">—</code> · Fault mode: <code id="fault">—</code> · Diperbarui: <span id="updated">—</span></p>
+<p class="meta">Request ID terakhir: <code id="rid">—</code> · Fault mode: <code id="fault">—</code> · Diperbarui: <span id="updated">—</span></p>
 <script>
 const $ = id => document.getElementById(id);
+const fmt = (x, d = 1) => Number(x).toLocaleString('id-ID', {maximumFractionDigits: d});
+const pct = x => x === null || x === undefined ? '—' : fmt(x, 2) + '%';
+// Hanya ubah teks bila nilainya berubah, agar pembaca layar tidak mengumumkan ulang setiap 2 detik.
+const set = (id, text) => { const el = $(id); if (el.textContent !== String(text)) el.textContent = text; };
 async function refresh() {
   try {
     const [m, v] = await Promise.all([
       fetch('/metrics.json', {cache: 'no-store'}).then(r => { if (!r.ok) throw Error(); return r.json(); }),
       fetch('/version', {cache: 'no-store'}).then(r => r.json()),
     ]);
-    $('state').className = 'alert alert-' + m.alert;
-    $('state').textContent = m.alert;
-    $('reasons').textContent = m.reasons.join(' · ');
-    $('n').textContent = m.window_n + ' / ' + m.window_size;
-    $('success').textContent = m.success_pct === null ? '—' : m.success_pct + '%';
-    $('error').textContent = m.error_pct === null ? '—' : m.error_pct + '%';
-    $('p95').textContent = m.p95_ms ?? '—';
-    $('totals').textContent = m.valid_total + ' / ' + m.errors_total;
-    $('invalid').textContent = m.invalid_total;
-    $('rules').textContent = 'Window ' + m.window_size + ' request valid terakhir (bukan window waktu), minimal ' +
-      m.min_samples + ' sampel. FIRING jika error > ' + m.error_threshold_pct + '% atau P95 > ' +
-      m.latency_threshold_ms + ' ms (' + m.p95_method + '). NO_DATA jika sampel kurang atau tidak ada traffic > ' +
-      m.stale_after_seconds + ' detik.';
-    $('rid').textContent = m.latest_request_id ?? '—';
-    $('fault').textContent = v.fault_mode;
-    $('updated').textContent = new Date().toLocaleTimeString('id-ID');
+    $('panel').className = 'alert-panel alert-' + m.alert;
+    set('state', m.alert);
+    set('reasons', m.reasons.length ? m.reasons.join(' · ') : 'Semua angka di dalam batas aturan.');
+    set('wsize', m.window_size);
+    set('n', fmt(m.window_n, 0) + ' / ' + fmt(m.window_size, 0));
+    set('success', pct(m.success_pct));
+    set('error', pct(m.error_pct));
+    set('p95', m.p95_ms === null || m.p95_ms === undefined ? '—' : fmt(m.p95_ms, 1));
+    set('totals', fmt(m.valid_total, 0) + ' / ' + fmt(m.errors_total, 0));
+    set('invalid', fmt(m.invalid_total, 0));
+    set('rules', 'Window ' + m.window_size + ' request valid terakhir (bukan window waktu), minimal ' +
+      m.min_samples + ' sampel. FIRING jika error > ' + fmt(m.error_threshold_pct) + '% atau P95 > ' +
+      fmt(m.latency_threshold_ms) + ' ms (' + m.p95_method + '). NO_DATA jika sampel kurang atau tidak ada traffic > ' +
+      fmt(m.stale_after_seconds) + ' detik.');
+    set('rid', m.latest_request_id ?? '—');
+    set('fault', v.fault_mode);
+    set('updated', new Date().toLocaleTimeString('id-ID'));
   } catch (e) {
-    $('state').className = 'alert alert-ERROR';
-    $('state').textContent = 'ERROR: metrics tidak dapat diambil';
-    $('reasons').textContent = 'Angka terakhir tidak membuktikan keadaan layanan saat ini.';
+    $('panel').className = 'alert-panel alert-ERROR';
+    set('state', 'ERROR');
+    set('reasons', 'Metrics tidak dapat diambil. Angka terakhir tidak membuktikan keadaan layanan saat ini.');
   }
 }
 refresh(); setInterval(refresh, 2000);

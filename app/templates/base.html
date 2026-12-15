@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
   <title>{% block title %}Kantin{% endblock %} · Kantin Kampus</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
@@ -10,12 +11,13 @@
   <header class="top">
     <div class="wrap top-row">
       <a class="brand" href="{{ url_for('bisnis.halaman_menu') }}">Kantin Kampus</a>
-      <nav>
+      <nav class="nav" aria-label="Navigasi utama">
         <a href="{{ url_for('bisnis.halaman_menu') }}" {% if request.endpoint == 'bisnis.halaman_menu' %}aria-current="page"{% endif %}>Menu</a>
         <a href="{{ url_for('bisnis.halaman_pesanan') }}" {% if request.endpoint == 'bisnis.halaman_pesanan' %}aria-current="page"{% endif %}>Pesanan</a>
         <a href="{{ url_for('bisnis.halaman_ringkasan') }}" {% if request.endpoint == 'bisnis.halaman_ringkasan' %}aria-current="page"{% endif %}>Ringkasan</a>
+        <a class="nav-ops" href="{{ url_for('ops.dashboard') }}" {% if request.endpoint == 'ops.dashboard' %}aria-current="page"{% endif %}>Dashboard</a>
       </nav>
-      <span class="env-badge">{{ app_env }} · v{{ app_version }}</span>
+      <span class="env-badge" title="Environment dan versi rilis yang sedang berjalan"><span class="env-name">{{ app_env }}</span><span class="env-ver">v{{ app_version }}</span></span>
     </div>
   </header>
   <main class="wrap">
@@ -24,9 +26,11 @@
     {% endwith %}
     {% block content %}{% endblock %}
   </main>
-  <footer class="wrap foot">
-    <span>Versi <code>{{ app_version }}</code> · commit <code>{{ git_commit }}</code> · env <code>{{ app_env }}</code></span>
-    <span>Request ID <code>{{ request_id }}</code></span>
+  <footer class="foot">
+    <div class="wrap foot-row">
+      <span>Versi <code>{{ app_version }}</code> · commit <code>{{ git_commit }}</code> · env <code>{{ app_env }}</code></span>
+      <span>Request ID <code>{{ request_id }}</code></span>
+    </div>
   </footer>
 </body>
 </html>

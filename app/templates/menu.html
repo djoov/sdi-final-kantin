@@ -1,31 +1,40 @@
 {% extends "base.html" %}
 {% block title %}Menu{% endblock %}
 {% block content %}
-<h1>Menu hari ini</h1>
-<p class="lead">Pilih menu, isi nama dan jumlah porsi. Pesanan masuk ke dapur dengan status <strong>diproses</strong>.</p>
+<div class="page-head">
+  <h1>Menu hari ini</h1>
+  <p class="lead">Pilih menu, isi nama dan jumlah porsi. Pesanan masuk ke dapur dengan status <strong>diproses</strong>.</p>
+</div>
 
 <form class="card order-form" method="post" action="{{ url_for('bisnis.form_pesan') }}">
-  <fieldset class="menu-grid">
-    <legend>Menu</legend>
-    {% for m in menu %}
-    <label class="menu-item{% if not m.tersedia %} habis{% endif %}">
-      <input type="radio" name="menu_id" value="{{ m.id }}" required
-             {% if not m.tersedia %}disabled{% endif %}
-             {% if form.get('menu_id') == m.id|string %}checked{% endif %}>
-      <span class="menu-name">{{ m.nama }}</span>
-      <span class="menu-meta">{{ m.kategori }} · {{ m.harga|rupiah }}</span>
-      {% if not m.tersedia %}<span class="tag">Habis</span>{% endif %}
-    </label>
+  <fieldset class="menu-pick">
+    <legend>Pilih menu</legend>
+    {% for kategori, items in menu|groupby('kategori') %}
+    <div class="menu-group" role="group" aria-labelledby="kat-{{ loop.index }}">
+      <h2 id="kat-{{ loop.index }}">{{ kategori }}</h2>
+      <div class="menu-grid">
+        {% for m in items %}
+        <label class="menu-item{% if not m.tersedia %} habis{% endif %}">
+          <input type="radio" name="menu_id" value="{{ m.id }}" required
+                 {% if not m.tersedia %}disabled{% endif %}
+                 {% if form.get('menu_id') == m.id|string %}checked{% endif %}>
+          <span class="menu-name">{{ m.nama }}</span>
+          {% if m.tersedia %}<span class="menu-price">{{ m.harga|rupiah }}</span>{% else %}<span class="tag">Habis</span>{% endif %}
+        </label>
+        {% endfor %}
+      </div>
+    </div>
     {% endfor %}
   </fieldset>
-  <div class="fields">
-    <label>Nama pemesan
+  <fieldset class="order-bar">
+    <legend>Data pemesan</legend>
+    <label class="field field-nama"><span class="label-text">Nama pemesan</span>
       <input name="nama_pemesan" maxlength="40" required value="{{ form.get('nama_pemesan', '') }}" autocomplete="off">
     </label>
-    <label>Jumlah porsi
+    <label class="field field-jumlah"><span class="label-text">Jumlah porsi <span class="hint">(1–10)</span></span>
       <input name="jumlah" type="number" min="1" max="10" value="{{ form.get('jumlah', 1) }}" required>
     </label>
     <button type="submit">Buat pesanan</button>
-  </div>
+  </fieldset>
 </form>
 {% endblock %}
