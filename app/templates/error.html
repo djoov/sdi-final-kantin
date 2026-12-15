@@ -1,9 +1,19 @@
 {% extends "base.html" %}
+{% set judul = {400: "Permintaan tidak valid", 404: "Halaman tidak ditemukan", 405: "Metode tidak diizinkan",
+                 409: "Tidak dapat diubah", 422: "Tidak dapat diproses", 503: "Layanan tidak tersedia"}.get(code, "Terjadi kesalahan") %}
 {% block title %}Error {{ code }}{% endblock %}
 {% block content %}
 <div class="card error-card">
-  <h1>{{ code }}</h1>
+  <p class="code">{{ code }}</p>
+  <h1>{{ judul }}</h1>
+  {% if code == 404 %}
+  <p>Alamat yang dibuka tidak ada di aplikasi ini. Periksa kembali alamatnya.</p>
+  {% elif code == 405 %}
+  <p>Halaman ini tidak menerima cara akses tersebut.</p>
+  {% else %}
   <p>{{ message }}</p>
-  <p><a href="{{ url_for('bisnis.halaman_menu') }}">Kembali ke menu</a></p>
+  <p class="muted">{% if code < 500 %}Periksa isian, lalu coba lagi.{% else %}Layanan sedang bermasalah. Coba lagi beberapa saat lagi.{% endif %}</p>
+  {% endif %}
+  <p><a class="btn" href="{{ url_for('bisnis.halaman_menu') }}">Kembali ke menu</a></p>
 </div>
 {% endblock %}

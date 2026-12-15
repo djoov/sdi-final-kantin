@@ -1,8 +1,10 @@
 {% extends "base.html" %}
 {% block title %}Pesanan{% endblock %}
 {% block content %}
-<h1>Daftar pesanan</h1>
-<p class="lead">Pesanan terbaru di atas. Tandai <strong>siap</strong> setelah makanan selesai disiapkan.</p>
+<div class="page-head">
+  <h1>Daftar pesanan</h1>
+  <p class="lead">Pesanan terbaru di atas. Tandai <strong>siap</strong> setelah makanan selesai disiapkan.</p>
+</div>
 <nav class="filter-tabs" aria-label="Filter status pesanan">
   <a href="{{ url_for('bisnis.halaman_pesanan') }}"{% if not status_filter %} aria-current="true"{% endif %}>Semua <span class="count">{{ jumlah_per_status.values()|sum }}</span></a>
   {% for s in status_options %}
@@ -10,31 +12,33 @@
   {% endfor %}
 </nav>
 {% if pesanan %}
+<div class="table-stack">
 <div class="table-wrap">
 <table>
-  <thead><tr><th>#</th><th>Pemesan</th><th>Menu</th><th class="num">Porsi</th><th class="num">Total</th><th>Status</th><th>Dibuat (UTC)</th><th></th></tr></thead>
+  <thead><tr><th>#</th><th>Pemesan</th><th>Menu</th><th class="num">Porsi</th><th class="num">Total</th><th>Status</th><th>Dibuat (UTC)</th><th><span class="sr-only">Aksi</span></th></tr></thead>
   <tbody>
   {% for p in pesanan %}
     <tr>
-      <td>{{ p.id }}</td>
-      <td>{{ p.nama_pemesan }}</td>
-      <td>{{ p.menu }}</td>
-      <td class="num">{{ p.jumlah }}</td>
-      <td class="num">{{ p.total|rupiah }}</td>
-      <td><span class="status status-{{ p.status }}">{{ p.status }}</span></td>
-      <td>{{ p.dibuat_pada.replace('T', ' ')[:16] }}</td>
-      <td>
-        {% if p.status == 'diproses' %}
+      <td class="c-id">{{ p.id }}</td>
+      <td class="c-nama">{{ p.nama_pemesan }}</td>
+      <td class="c-menu">{{ p.menu }}</td>
+      <td class="num c-porsi">{{ p.jumlah }}</td>
+      <td class="num c-total">{{ p.total|rupiah }}</td>
+      <td class="c-status"><span class="status status-{{ p.status }}">{{ p.status }}</span></td>
+      <td class="c-waktu">{{ p.dibuat_pada.replace('T', ' ')[:16] }}</td>
+      <td class="c-aksi">
+        {%- if p.status == 'diproses' -%}
         <form method="post" action="{{ url_for('bisnis.form_siap', pesanan_id=p.id) }}">
           <input type="hidden" name="status" value="{{ status_filter or '' }}">
-          <button class="small" type="submit">Tandai siap</button>
+          <button class="small secondary" type="submit">Tandai siap<span class="sr-only"> pesanan #{{ p.id }}</span></button>
         </form>
-        {% endif %}
+        {%- endif -%}
       </td>
     </tr>
   {% endfor %}
   </tbody>
 </table>
+</div>
 </div>
 {% elif status_filter %}
 <p class="card empty">Tidak ada pesanan berstatus <strong>{{ status_filter }}</strong>. <a href="{{ url_for('bisnis.halaman_pesanan') }}">Tampilkan semua</a>.</p>
