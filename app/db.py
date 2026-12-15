@@ -53,6 +53,10 @@ def connect(path):
     conn = sqlite3.connect(path, timeout=5)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
+    # v1.1.1 (eksperimen kinerja): pada mode WAL, NORMAL tidak fsync di setiap commit, cukup saat checkpoint.
+    # Database tetap tidak bisa korup; risikonya hanya transaksi terakhir hilang bila mesin mati mendadak
+    # (bukan bila proses aplikasi crash). Baseline: db.insert_pesanan ~96% waktu POST /api/pesanan.
+    conn.execute("PRAGMA synchronous = NORMAL")
     return conn
 
 
