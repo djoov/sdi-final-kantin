@@ -3,6 +3,14 @@
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan versi semantik.
 Tag rilis harus sama dengan isi file `VERSION` (`v` + isi `VERSION`), kalau tidak job `test` pada workflow Release gagal.
 
+## [1.1.1] - 2026-12-15
+
+### Diubah
+- Kinerja: koneksi SQLite memakai `PRAGMA synchronous = NORMAL` (mode WAL). Baseline di staging menunjukkan
+  `db.insert_pesanan` memakan sekitar 96% waktu `POST /api/pesanan` (P95 117,7 ms) karena fsync di setiap commit.
+  Trade-off: database tetap tidak bisa korup, tetapi transaksi terakhir bisa hilang bila mesin mati mendadak
+  (bukan bila aplikasi crash). Tidak ada perubahan skema, jadi rollback ke v1.1.0 aman.
+
 ## [1.1.0] - 2026-12-14
 
 ### Ditambahkan

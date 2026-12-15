@@ -287,3 +287,17 @@ def test_filter_tetap_saat_tandai_siap_gagal(client):
     res = client.post("/pesanan/%d/siap" % ids[1], data={"status": "siap"})  # sudah siap -> 409
     assert res.status_code == 303
     assert "status=siap" in res.headers["Location"]
+
+
+def test_koneksi_sqlite_wal_dan_synchronous_normal(tmp_path):
+    """v1.1.1: WAL + synchronous=NORMAL (1) di setiap koneksi; foreign key tetap aktif."""
+    from app import db
+    path = str(tmp_path / "kantin.db")
+    db.init_db(path)
+    conn = db.connect(path)
+    try:
+        assert conn.execute("PRAGMA journal_mode").fetchone()[0] == "wal"
+        assert conn.execute("PRAGMA synchronous").fetchone()[0] == 1
+        assert conn.execute("PRAGMA foreign_keys").fetchone()[0] == 1
+    finally:
+        conn.close()
