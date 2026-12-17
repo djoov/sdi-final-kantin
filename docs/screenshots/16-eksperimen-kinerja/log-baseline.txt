@@ -1,0 +1,29 @@
+# Eksperimen kinerja - BASELINE (staging v1.1.0, commit 051f5a1) - 2026-12-15 UTC
+# Mesin: laptop, WSL2 Ubuntu 26.04, 4 CPU, RAM 3,8 GB, Docker Desktop 29.5.2; container 1 worker gunicorn x 4 thread
+# Metode: restore DB ke backup B0 (8 pesanan) sebelum tiap run, warm-up 20 request dibuang,
+#         100 request c=4 (scripts/bench.py), 3 run per skenario -> median. P95 nearest rank ceil(0.95*n).
+#         CPU = selisih cpu.stat usage_usec cgroup container; RAM = memory.current / memory.peak.
+
+label      skenario       ok   5xx     err       rps   p50_ms   p95_ms cpu_ms/rq    memMB   peakMB
+baseline   pesan         100     0     0.0     104.2    14.96   192.39     3.487     74.5    109.9  run1
+baseline   pesan         100     0     0.0     102.0    20.74   117.70     3.708     74.6    109.9  run2
+baseline   pesan         100     0     0.0     106.0    19.66    92.65     8.565     74.4    109.9  run3
+baseline   pesan                               104.2    19.66   117.70     3.708     74.5    109.9  MEDIAN
+baseline   ringkasan     100     0     0.0     257.3    15.10    21.82     4.767     74.4    109.9  run1
+baseline   ringkasan     100     0     0.0     287.1    13.37    19.70     4.276     74.4    109.9  run2
+baseline   ringkasan     100     0     0.0     275.5    13.91    19.95     4.485     74.7    109.9  run3
+baseline   ringkasan                           275.5    13.91    19.95     4.485     74.4    109.9  MEDIAN
+
+span (server, ms)                     n      mean       p95       max
+REQUEST POST /api/pesanan           305    34.268   114.513   842.933
+db.insert_pesanan                   305    32.927   112.445   839.150
+http.request                        743    17.367    43.749   842.931
+REQUEST GET /api/ringkasan          400     6.202    10.913    19.103
+db.ringkasan                        400     2.027     5.738     8.824
+db.count_per_status                 400     1.341     3.635     5.661
+db.list_menu                          8     0.717     0.947     0.947
+db.get_menu                         305     0.445     0.683     3.669
+db.ping                               9     0.205     0.276     0.276
+db.get_pesanan                      310     0.146     0.241     1.175
+
+docker stats: kantin-staging-app-1 CPU 0.02% MEM 68.49MiB / 3.825GiB

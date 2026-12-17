@@ -1,0 +1,44 @@
+# Atur posisi awal demo: staging dan production ke v1.0.0 - 2026-12-15T06:12:43Z
+## sebelum
+   staging 1.1.1 d37d0c0 fault=normal
+   production 1.1.1 d37d0c0 fault=normal
+
+$ bash scripts/deploy.sh staging "$V100"
+[2026-12-15T06:12:44Z] pull ghcr.io/djoov/sdi-final-kantin@sha256:cb65c44590819fb85158ab472ac4d651500b3d4bbabf94cf1040c6f71515c8a7
+[2026-12-15T06:12:46Z] kandidat versi=1.0.0 commit=27e9cd8a6d4e8324d9bcae21a128169a1c9593e5 fault=normal env=staging port=8181
+ Container kantin-staging-app-1 Recreate 
+ Container kantin-staging-app-1 Recreated 
+ Container kantin-staging-app-1 Starting 
+ Container kantin-staging-app-1 Started 
+ Container kantin-staging-app-1 Waiting 
+ Container kantin-staging-app-1 Healthy 
+{"release": "20261215T061244Z", "env": "staging", "image": "ghcr.io/djoov/sdi-final-kantin@sha256:cb65c44590819fb85158ab472ac4d651500b3d4bbabf94cf1040c6f71515c8a7", "version": "1.0.0", "commit": "27e9
+[2026-12-15T06:12:56Z] DEPLOY BERHASIL: staging = v1.0.0 (ghcr.io/djoov/sdi-final-kantin@sha256:cb65c44590819fb85158ab472ac4d651500b3d4bbabf94cf1040c6f71515c8a7)
+   exit=0
+
+$ bash scripts/deploy.sh production "$V100"
+[2026-12-15T06:12:56Z] pull ghcr.io/djoov/sdi-final-kantin@sha256:cb65c44590819fb85158ab472ac4d651500b3d4bbabf94cf1040c6f71515c8a7
+[2026-12-15T06:13:00Z] kandidat versi=1.0.0 commit=27e9cd8a6d4e8324d9bcae21a128169a1c9593e5 fault=normal env=production port=8182
+ Container kantin-prod-app-1 Recreate 
+ Container kantin-prod-app-1 Recreated 
+ Container kantin-prod-app-1 Starting 
+ Container kantin-prod-app-1 Started 
+ Container kantin-prod-app-1 Waiting 
+ Container kantin-prod-app-1 Healthy 
+{"release": "20261215T061256Z", "env": "production", "image": "ghcr.io/djoov/sdi-final-kantin@sha256:cb65c44590819fb85158ab472ac4d651500b3d4bbabf94cf1040c6f71515c8a7", "version": "1.0.0", "commit": "2
+[2026-12-15T06:13:10Z] DEPLOY BERHASIL: production = v1.0.0 (ghcr.io/djoov/sdi-final-kantin@sha256:cb65c44590819fb85158ab472ac4d651500b3d4bbabf94cf1040c6f71515c8a7)
+   exit=0
+
+## sesudah
+   staging 1.0.0 27e9cd8 fault=normal
+   production 1.0.0 27e9cd8 fault=normal
+
+$ grep IMAGE current.env / previous.env
+   staging current : sha256:cb65c4459081…
+   staging previous: sha256:669b9c2c4eba…
+   production current : sha256:cb65c4459081…
+   production previous: sha256:669b9c2c4eba…
+
+$ data tetap ada (jumlah pesanan)
+   port 8181: jumlah = 10
+   port 8182: jumlah = 4

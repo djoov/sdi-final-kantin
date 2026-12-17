@@ -1,0 +1,23 @@
+[2026-12-14T10:38:47.366Z] DRILL 3 mulai: backup database staging
+  [2026-12-14T10:38:49Z] backup: /home/jouvi/kantin-deploy/staging/backups/kantin-staging-20261214T103847Z.db (24576 byte)
+  2ba78c562522946f45eaab18eb5e470574c8ac5cdfe80b53c5f2ff8f4ac4bf90  kantin-staging-20261214T103847Z.db
+  {"database": "/data/kantin.db", "menu": 6, "pesanan": 4, "max_pesanan_id": 4, "pesanan_ids": [1, 2, 3, 4]}
+[2026-12-14T10:38:49.588Z] file backup: /home/jouvi/kantin-deploy/staging/backups/kantin-staging-20261214T103847Z.db
+[2026-12-14T10:38:51.220Z] SIMULASI kehilangan data: hapus pesanan #3 di staging
+[2026-12-14T10:38:51.241Z] sebelum: GET /api/pesanan/3 -> 200
+  {"drill_hapus": 3, "deleted": 1, "simulasi": true}
+[2026-12-14T10:38:52.189Z] sesudah: GET /api/pesanan/3 -> 404
+[2026-12-14T10:38:53.760Z] stats: {"database": "/data/kantin.db", "menu": 6, "pesanan": 3, "max_pesanan_id": 4, "pesanan_ids": [1, 2, 4]}
+[2026-12-14T10:38:53.816Z] kontrol: drill-hapus di production harus ditolak
+  ERROR: drill-hapus ditolak di production
+[2026-12-14T10:39:02.803Z] restore staging dari /home/jouvi/kantin-deploy/staging/backups/kantin-staging-20261214T103847Z.db
+  kantin-staging-20261214T103847Z.db: OK
+  [2026-12-14T10:39:02Z] sebelum restore:
+  {"database": "/data/kantin.db", "menu": 6, "pesanan": 3, "max_pesanan_id": 4, "pesanan_ids": [1, 2, 4]}
+  {"database": "/data/kantin.db", "menu": 6, "pesanan": 4, "max_pesanan_id": 4, "pesanan_ids": [1, 2, 3, 4]}
+  [2026-12-14T10:39:04Z] restore selesai dari /home/jouvi/kantin-deploy/staging/backups/kantin-staging-20261214T103847Z.db; verifikasi transaksi:
+  [2026-12-14T10:39:04Z] smoke lolos
+[2026-12-14T10:39:04.552Z] sesudah restore: GET /api/pesanan/3 -> 200
+  #3 Drill4 Budi diproses total=15000
+[2026-12-14T10:39:05.540Z] stats: {"database": "/data/kantin.db", "menu": 6, "pesanan": 5, "max_pesanan_id": 5, "pesanan_ids": [1, 2, 3, 4, 5]}
+[2026-12-14T10:39:05.546Z] DRILL 3 selesai

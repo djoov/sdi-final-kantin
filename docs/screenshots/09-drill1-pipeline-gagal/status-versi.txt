@@ -1,0 +1,12 @@
+$ gh run view 49270330066 --json jobs   (Release, tag v1.0.1-drill)
+  build	skipped
+  deploy-production	skipped
+  deploy-staging	skipped
+  test	failure
+
+$ curl http://127.0.0.1:8181/version   (staging)
+   {'environment': 'staging', 'version': '1.0.0', 'commit': '27e9cd8a6d4e8324d9bcae21a128169a1c9593e5'}
+$ curl http://127.0.0.1:8182/version   (production)
+   {'environment': 'production', 'version': '1.0.0', 'commit': '27e9cd8a6d4e8324d9bcae21a128169a1c9593e5'}
+
+Dicek: 2026-12-14T12:02:40Z

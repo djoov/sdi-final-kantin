@@ -1,0 +1,34 @@
+# Eksperimen kinerja - SESUDAH perbaikan (staging v1.1.1, commit d37d0c0, digest sha256:669b9c2c...) - 2026-12-15 UTC
+# Metode sama dengan baseline: restore ke backup B0 yang sama, warm-up 20, 100 request c=4, 3 run -> median
+
+label      skenario       ok   5xx     err       rps   p50_ms   p95_ms cpu_ms/rq    memMB   peakMB
+baseline   pesan         100     0     0.0     104.2    14.96   192.39     3.487     74.5    109.9  run1
+baseline   pesan         100     0     0.0     102.0    20.74   117.70     3.708     74.6    109.9  run2
+baseline   pesan         100     0     0.0     106.0    19.66    92.65     8.565     74.4    109.9  run3
+baseline   pesan                               104.2    19.66   117.70     3.708     74.5    109.9  MEDIAN
+baseline   ringkasan     100     0     0.0     257.3    15.10    21.82     4.767     74.4    109.9  run1
+baseline   ringkasan     100     0     0.0     287.1    13.37    19.70     4.276     74.4    109.9  run2
+baseline   ringkasan     100     0     0.0     275.5    13.91    19.95     4.485     74.7    109.9  run3
+baseline   ringkasan                           275.5    13.91    19.95     4.485     74.4    109.9  MEDIAN
+sesudah    pesan         100     0     0.0     199.2    18.12    36.62     4.427     43.5     79.9  run1
+sesudah    pesan         100     0     0.0     178.2    19.60    41.76     8.571     56.4     79.9  run2
+sesudah    pesan         100     0     0.0     188.7    19.20    38.83     4.592     43.9     79.9  run3
+sesudah    pesan                               188.7    19.20    38.83     4.592     43.9     79.9  MEDIAN
+sesudah    ringkasan     100     0     0.0     277.6    13.75    20.73     4.049     43.6     79.9  run1
+sesudah    ringkasan     100     0     0.0     282.9    13.24    20.62     6.986     43.6     79.9  run2
+sesudah    ringkasan     100     0     0.0     278.2    14.13    20.54     3.660     43.9     79.9  run3
+sesudah    ringkasan                           278.2    13.75    20.62     4.049     43.6     79.9  MEDIAN
+
+span (server, ms)                     n      mean       p95       max
+REQUEST POST /api/pesanan           305    13.030    29.296    62.085
+http.request                        742     8.273    22.426    62.087
+db.insert_pesanan                   305     6.467    19.707    58.929
+REQUEST GET /api/ringkasan          400     5.515    10.563    15.613
+db.get_menu                         305     3.795    10.288    21.347
+db.ringkasan                        400     1.589     4.574     9.124
+db.get_pesanan                      310     0.766     3.252    11.255
+db.count_per_status                 400     0.681     2.552     4.612
+db.list_menu                          8     0.678     0.917     0.917
+db.ping                               8     0.607     0.899     0.899
+
+docker stats: kantin-staging-app-1 CPU 39.10% MEM 42.95MiB / 3.825GiB

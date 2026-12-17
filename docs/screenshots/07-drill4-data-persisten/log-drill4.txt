@@ -1,0 +1,24 @@
+[2026-12-14T10:38:19.123Z] DRILL 4 mulai: buat record di staging
+[2026-12-14T10:38:19.228Z] versi: 1.0.0 27e9cd8 staging
+  dibuat #2 Drill4 Andi total=15000 status=diproses
+  dibuat #3 Drill4 Budi total=15000 status=diproses
+  dibuat #4 Drill4 Citra total=15000 status=diproses
+[2026-12-14T10:38:20.542Z] stats sebelum recreate: {"database": "/data/kantin.db", "menu": 6, "pesanan": 4, "max_pesanan_id": 4, "pesanan_ids": [1, 2, 3, 4]}
+[2026-12-14T10:38:20.596Z] container=/kantin-staging-app-1 id=94154febc939 created=2026-12-14T10:03:32.494493136Z image=cb65c4459081
+[2026-12-14T10:38:20.645Z] volume=kantin-staging_data created=2026-12-14T10:03:32Z
+[2026-12-14T10:38:26.399Z] recreate container staging TANPA menghapus volume (docker compose up --force-recreate)
+   Container kantin-staging-app-1 Recreate 
+   Container kantin-staging-app-1 Recreated 
+   Container kantin-staging-app-1 Starting 
+   Container kantin-staging-app-1 Started 
+   Container kantin-staging-app-1 Waiting 
+   Container kantin-staging-app-1 Healthy 
+[2026-12-14T10:38:34.779Z] selesai dalam 8.34 s
+[2026-12-14T10:38:34.831Z] container=/kantin-staging-app-1 id=5526316fb90f created=2026-12-14T10:38:26.948371114Z image=cb65c4459081
+[2026-12-14T10:38:34.877Z] volume=kantin-staging_data created=2026-12-14T10:03:32Z
+[2026-12-14T10:38:35.850Z] stats sesudah recreate: {"database": "/data/kantin.db", "menu": 6, "pesanan": 4, "max_pesanan_id": 4, "pesanan_ids": [1, 2, 3, 4]}
+  GET /api/pesanan/1 -> 200
+  GET /api/pesanan/2 -> 200
+  GET /api/pesanan/3 -> 200
+  GET /api/pesanan/4 -> 200
+[2026-12-14T10:38:36.844Z] DRILL 4 selesai

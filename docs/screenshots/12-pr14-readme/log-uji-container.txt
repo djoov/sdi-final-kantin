@@ -1,0 +1,26 @@
+# Uji bagian container README PR #14 di WSL (djoov) - 2026-12-14T13:51:51Z
+OS: Ubuntu 26.04 LTS di WSL2, Docker 29.5.2, Compose 5.1.3
+
+$ git clone https://github.com/djoov/sdi-final-kantin.git && cd sdi-final-kantin && git checkout fix/readme-clone-sampai-berjalan
+bb1d8b1 docs(readme): perbaiki panduan dari clone sampai berjalan
+
+$ docker build -t kantin:local --build-arg APP_VERSION=$(cat VERSION) .
+  build OK dalam 22 s, ukuran 45.6 MB
+
+$ docker run --rm -p 8190:8000 kantin:local   (dijalankan di latar, nama uji-readme)
+$ curl http://127.0.0.1:8190/version
+  version = 1.1.0
+  environment = local
+  commit = unknown
+  build_time = unknown
+  service = kantin
+
+  GET / -> 200
+  GET /pesanan -> 200
+  GET /ringkasan -> 200
+  status container: starting user=10001:10001
+
+$ tanpa --build-arg APP_VERSION (cek klaim README: versi tampil "dev")
+  version = dev  environment = local
+
+Selesai; container dan image uji dihapus.

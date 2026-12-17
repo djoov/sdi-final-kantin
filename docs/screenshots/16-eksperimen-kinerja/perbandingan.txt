@@ -1,0 +1,25 @@
+# Perbandingan baseline v1.1.0 vs sesudah v1.1.1 (staging, median 3 run x 100 request, c=4, data awal sama)
+# Perbaikan: PRAGMA synchronous = NORMAL (SQLite WAL), PR #16
+
+skenario pesan  (POST /api/pesanan, target perbaikan)
+                          baseline v1.1.0     sesudah v1.1.1     perubahan
+  throughput              104,2 req/s         188,7 req/s        +81%
+  P50                     19,66 ms            19,20 ms           +-0
+  P95                     117,70 ms           38,83 ms           -67%
+  error rate (5xx)        0% (0/300)          0% (0/300)         sama
+  CPU per request         3,71 ms             4,59 ms            +24%
+  CPU selama run          37,8% 1 core        88,2% 1 core       naik
+  span db.insert_pesanan  32,9 ms (p95 112)   6,5 ms (p95 19,7)  -80%
+
+skenario ringkasan  (GET /api/ringkasan, kontrol: tidak menulis)
+  throughput              275,5 req/s         278,2 req/s        +1%
+  P50                     13,91 ms            13,75 ms           +-0
+  P95                     19,95 ms            20,62 ms           +3%
+  error rate              0%                  0%                 sama
+
+RAM (tidak diatribusikan ke perbaikan: umur container berbeda)
+  memory.current          74,4 MB             43,6 MB
+  memory.peak             109,9 MB            79,9 MB
+
+Build v1.1.1: job build 64 s (build+push 12 s, Trivy+SBOM 23 s) | image 45,6 MB terkompresi / 188 MB terekstrak
+Storage: kantin.db 24 KB per environment, backup staging 68 KB | Biaya langsung: Rp0

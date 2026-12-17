@@ -1,0 +1,35 @@
+# Run CI 49268813645 (PR #11 draft, branch drill/pipeline-gagal)
+
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.1.1, pluggy-1.7.0
+rootdir: /home/runner/work/sdi-final-kantin/sdi-final-kantin
+configfile: pytest.ini
+testpaths: tests
+collected 35 items
+
+tests/test_app.py ..................................F                    [100%]
+
+=================================== FAILURES ===================================
+______________________ test_DRILL_SIMULASI_pipeline_gagal ______________________
+
+client = <FlaskClient <Flask 'app'>>
+
+    def test_DRILL_SIMULASI_pipeline_gagal(client):
+        """SIMULASI drill 1: sengaja gagal untuk membuktikan CI menghentikan rilis."""
+        res = pesan(client)
+>       assert res.get_json()["pesanan"]["total"] == 0  # salah dengan sengaja
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       assert 30000 == 0
+
+tests/test_app.py:294: AssertionError
+---------------------------- Captured stdout setup -----------------------------
+{"timestamp": "2026-12-14T10:48:40.269+00:00", "service": "kantin", "env": "test", "version": "1.0.0", "level": "INFO", "event": "startup", "commit": "abc1234def", "fault_mode": "normal"}
+----------------------------- Captured stdout call -----------------------------
+{"timestamp": "2026-12-14T10:48:40.270+00:00", "service": "kantin", "env": "test", "version": "1.0.0", "level": "INFO", "event": "span", "request_id": "327871c4e7a33e1935e8a1833ecc7f22", "span_id": "b7a291d1d477c7e4", "parent_span_id": "be22dc87db22710f", "name": "db.get_menu", "kind": "client", "duration_ms": 0.302, "status": "OK"}
+{"timestamp": "2026-12-14T10:48:40.271+00:00", "service": "kantin", "env": "test", "version": "1.0.0", "level": "INFO", "event": "span", "request_id": "327871c4e7a33e1935e8a1833ecc7f22", "span_id": "626862911bee29a1", "parent_span_id": "be22dc87db22710f", "name": "db.insert_pesanan", "kind": "client", "duration_ms": 0.88, "status": "OK"}
+{"timestamp": "2026-12-14T10:48:40.271+00:00", "service": "kantin", "env": "test", "version": "1.0.0", "level": "INFO", "event": "span", "request_id": "327871c4e7a33e1935e8a1833ecc7f22", "span_id": "24bc9f63789ede43", "parent_span_id": "be22dc87db22710f", "name": "db.get_pesanan", "kind": "client", "duration_ms": 0.042, "status": "OK"}
+{"timestamp": "2026-12-14T10:48:40.271+00:00", "service": "kantin", "env": "test", "version": "1.0.0", "level": "INFO", "event": "span", "request_id": "327871c4e7a33e1935e8a1833ecc7f22", "span_id": "be22dc87db22710f", "parent_span_id": null, "name": "http.request", "kind": "server", "duration_ms": 1.442, "status": "OK"}
+{"timestamp": "2026-12-14T10:48:40.271+00:00", "service": "kantin", "env": "test", "version": "1.0.0", "level": "INFO", "event": "request", "request_id": "327871c4e7a33e1935e8a1833ecc7f22", "span_id": "be22dc87db22710f", "method": "POST", "route": "/api/pesanan", "status": 201, "duration_ms": 1.445}
+=========================== short test summary info ============================
+FAILED tests/test_app.py::test_DRILL_SIMULASI_pipeline_gagal - assert 30000 == 0
+========================= 1 failed, 34 passed in 0.78s =========================
