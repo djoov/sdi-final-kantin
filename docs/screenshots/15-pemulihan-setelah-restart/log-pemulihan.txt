@@ -1,0 +1,44 @@
+# Gejala setelah laptop restart (Docker Desktop baru dinyalakan) - 2026-12-15 02:43 UTC
+kantin-staging-app-1 | Exited (127)
+kantin-prod-app-1    | Exited (127)
+port 8181 dan 8182 tidak menjawab
+
+docker inspect ... State.Error:
+  failed to create shim task: OCI runtime create failed: runc create failed: unable to start container process:
+  error during container init: failed to fulfil mount request:
+  open /run/desktop/mnt/host/wsl/docker-desktop-bind-mounts/Ubuntu/<hash>: no such file or directory
+
+Diagnosis: bind mount secret dari WSL (~/kantin-deploy/<env>/secret_key.txt) tidak terdaftar lagi
+di Docker Desktop setelah restart. Image, volume data, dan current.env tidak berubah.
+Log terakhir sebelum mati (00:53 UTC): kedua environment sehat, /ready 200.
+
+Tindakan: compose up --force-recreate dari current.env (rilis yang sama, bukan deploy baru)
+
+# Pemulihan setelah laptop restart - 2026-12-15T02:44:26Z
+== staging: current.env
+   IMAGE=ghcr.io/djoov/sdi-final-kantin@sha256:9f32e478271edd9f619ad87f1ae0405a2e8db7675ebcf3dc4294c9d3aaa5c011
+   FAULT_MODE=normal
+    Container kantin-staging-app-1 Recreate 
+    Container kantin-staging-app-1 Recreated 
+    Container kantin-staging-app-1 Starting 
+    Container kantin-staging-app-1 Started 
+    Container kantin-staging-app-1 Waiting 
+    Container kantin-staging-app-1 Healthy 
+   recreate selesai dalam 7.0 s
+   /version: staging 1.1.0 051f5a1 fault=normal
+   data: jumlah = 8  ids = [1, 2, 3, 4, 5, 6, 7, 8]
+== production: current.env
+   IMAGE=ghcr.io/djoov/sdi-final-kantin@sha256:9f32e478271edd9f619ad87f1ae0405a2e8db7675ebcf3dc4294c9d3aaa5c011
+   FAULT_MODE=normal
+    Container kantin-prod-app-1 Recreate 
+    Container kantin-prod-app-1 Recreated 
+    Container kantin-prod-app-1 Starting 
+    Container kantin-prod-app-1 Started 
+    Container kantin-prod-app-1 Waiting 
+    Container kantin-prod-app-1 Healthy 
+   recreate selesai dalam 6.54 s
+   /version: production 1.1.0 051f5a1 fault=normal
+   data: jumlah = 2  ids = [1, 2]
+
+kantin-prod-app-1 | Up 5 seconds (healthy) | 127.0.0.1:8182->8000/tcp
+kantin-staging-app-1 | Up 12 seconds (healthy) | 127.0.0.1:8181->8000/tcp

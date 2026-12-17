@@ -1,0 +1,98 @@
+# Drill 2 - fault 503 di staging, deteksi, diagnosis, rollback, pemulihan
+# Sebelum baseline: alert NO_DATA, alasan 'tidak ada traffic baru > 60 detik' (alert stale)
+
+2026-12-14T14:09:12Z FASE 1 baseline: staging normal
+  /version: version=1.1.0 commit=051f5a1 fault_mode=normal env=staging
+  bench: n=30 ok=30 errors_5xx=0 invalid_4xx=0 error_rate=0.0 p95_ms=336.994
+  alert=OK reasons=[] window_n=50 error_pct=0.0 success_pct=100.0 p95_ms=66.762 valid_total=135 errors_total=0 invalid_total=0
+
+2026-12-14T14:09:32Z FASE 2 INJEKSI FAULT: deploy.sh staging <digest v1.1.0> --fault error --no-auto-rollback
+[2026-12-14T14:09:32Z] pull ghcr.io/djoov/sdi-final-kantin@sha256:9f32e478271edd9f619ad87f1ae0405a2e8db7675ebcf3dc4294c9d3aaa5c011
+[2026-12-14T14:09:42Z] kandidat versi=1.1.0 commit=051f5a13b7c51cfe6046528901c9934a098ad1d1 fault=error env=staging port=8181
+ Container kantin-staging-app-1 Recreate 
+ Container kantin-staging-app-1 Recreated 
+ Container kantin-staging-app-1 Starting 
+ Container kantin-staging-app-1 Started 
+ Container kantin-staging-app-1 Waiting 
+ Container kantin-staging-app-1 Healthy 
+{"release": "20261214T140932Z", "env": "staging", "image": "ghcr.io/djoov/sdi-final-kantin@sha256:9f32e478271edd9f619ad87f1ae0405a2e8db7675ebcf3dc4294c9d3aaa5c011", "version": "1.1.0", "commit": "051f5a13b7c51cfe6046528901c9934a098ad1d1", "fault_mode": "error", "result": "failed-kept", "compose_up_s": 43.18, "downtime_ms": 35151, "failed_probes": 116}
+[2026-12-14T14:10:28Z] SMOKE TEST GAGAL — detail: /home/jouvi/kantin-deploy/staging/releases/20261214T140932Z/smoke.json
+[2026-12-14T14:10:28Z] DRILL: rilis gagal DIBIARKAN aktif (--no-auto-rollback). Pulihkan dengan: bash scripts/rollback.sh staging
+  exit deploy.sh = 1
+2026-12-14T14:10:28Z deploy selesai (smoke gagal, rilis rusak dibiarkan aktif)
+  /version: version=1.1.0 commit=051f5a1 fault_mode=error env=staging
+  alert=NO_DATA reasons=['sampel kurang dari 20'] window_n=1 error_pct=100.0 success_pct=0.0 p95_ms=0.079 valid_total=1 errors_total=1 invalid_total=0
+
+2026-12-14T14:10:41Z FASE 3 traffic pengguna setelah rilis
+  bench: n=30 ok=0 errors_5xx=30 invalid_4xx=0 error_rate=1.0 p95_ms=20.505
+  alert=FIRING reasons=['error rate di atas batas'] window_n=32 error_pct=100.0 success_pct=0.0 p95_ms=1.337 valid_total=32 errors_total=32 invalid_total=0
+2026-12-14T14:10:41Z ALERT FIRING terdeteksi di /metrics.json
+
+$ docker logs kantin-staging-app-1 | grep ERROR (3 terakhir)
+{"timestamp": "2026-12-14T14:10:41.642+00:00", "service": "kantin", "env": "staging", "version": "1.1.0", "level": "ERROR", "event": "request", "request_id": "5d2074ac66e67b05bd69943d6e28a826", "span_id": "5cf0f453c0c012e9", "method": "GET", "route": "/api/ringkasan", "status": 503, "duration_ms": 0.138}
+{"timestamp": "2026-12-14T14:10:41.645+00:00", "service": "kantin", "env": "staging", "version": "1.1.0", "level": "ERROR", "event": "request", "request_id": "9e842d91e8f29a086826b71e9b512cbd", "span_id": "e91a19e8bd3a5c4b", "method": "GET", "route": "/api/ringkasan", "status": 503, "duration_ms": 0.162}
+{"timestamp": "2026-12-14T14:10:41.647+00:00", "service": "kantin", "env": "staging", "version": "1.1.0", "level": "ERROR", "event": "request", "request_id": "596352c5863011f103e8eba11f446488", "span_id": "a9d620533c7af956", "method": "GET", "route": "/api/ringkasan", "status": 503, "duration_ms": 0.092}
+
+$ jejak satu request_id=596352c5863011f103e8eba11f446488 (span + request)
+   {'timestamp': '2026-12-14T14:10:41.646+00:00', 'level': 'INFO', 'event': 'span', 'name': 'http.request', 'status': 'ERROR', 'duration_ms': 0.087, 'span_id': 'a9d620533c7af956', 'parent_span_id': None}
+   {'timestamp': '2026-12-14T14:10:41.647+00:00', 'level': 'ERROR', 'event': 'request', 'route': '/api/ringkasan', 'status': 503, 'duration_ms': 0.092, 'span_id': 'a9d620533c7af956'}
+
+2026-12-14T14:10:44Z FASE 4 diagnosis
+$ curl /health ; /ready
+  health=200 ready={"database":"ok","request_id":"f78ca51323725f333f7bad8f66ce31e3","status":"ready"}
+$ curl /api/menu
+{"error":"SIMULASI fault terkontrol: layanan bisnis tidak tersedia","request_id":"3de1a535947bd5bdd02feb280fb63746","simulasi":true}
+
+  /version: version=1.1.0 commit=051f5a1 fault_mode=error env=staging
+$ tail -2 history.jsonl
+  20261214T131838Z v1.1.0 fault=normal result=success
+  20261214T140932Z v1.1.0 fault=error result=failed-kept
+$ diff previous.env current.env
+  2c2
+  < FAULT_MODE=normal
+  ---
+  > FAULT_MODE=error
+$ smoke.json rilis 20261214T140932Z (pemeriksaan gagal)
+  ok = False
+    ready OK {"database": "ok", "request_id": "d230697d1820a0fc20f89a9efea60738", "status": "ready"}
+    version_status OK {"build_time": "2026-12-14T13:17:21Z", "commit": "051f5a13b7c51cfe6046528901c9934a098ad1d1", "environment": "s
+    version_match OK {"expected": "1.1.0", "actual": "1.1.0"}
+    commit_match OK {"expected": "051f5a13b7c51cfe6046528901c9934a098ad1d1", "actual": "051f5a13b7c51cfe6046528901c9934a098ad1d1"}
+    menu_available GAGAL {"status": 503, "tersedia": 0}
+2026-12-14T14:10:44Z akar masalah: rilis terakhir membawa FAULT_MODE=error; image dan database sehat -> rollback ke rilis sebelumnya
+
+2026-12-14T14:10:51Z FASE 5 ROLLBACK mulai: scripts/rollback.sh staging
+[2026-12-14T14:10:51Z] ROLLBACK staging: ghcr.io/djoov/sdi-final-kantin@sha256:9f32e478271edd9f619ad87f1ae0405a2e8db7675ebcf3dc4294c9d3aaa5c011 -> ghcr.io/djoov/sdi-final-kantin@sha256:9f32e478271edd9f619ad87f1ae0405a2e8db7675ebcf3dc4294c9d3aaa5c011 (fault=normal)
+[2026-12-14T14:10:51Z] pull ghcr.io/djoov/sdi-final-kantin@sha256:9f32e478271edd9f619ad87f1ae0405a2e8db7675ebcf3dc4294c9d3aaa5c011
+[2026-12-14T14:10:53Z] kandidat versi=1.1.0 commit=051f5a13b7c51cfe6046528901c9934a098ad1d1 fault=normal env=staging port=8181
+ Container kantin-staging-app-1 Recreate 
+ Container kantin-staging-app-1 Recreated 
+ Container kantin-staging-app-1 Starting 
+ Container kantin-staging-app-1 Started 
+ Container kantin-staging-app-1 Waiting 
+ Container kantin-staging-app-1 Healthy 
+{"release": "20261214T141051Z", "env": "staging", "image": "ghcr.io/djoov/sdi-final-kantin@sha256:9f32e478271edd9f619ad87f1ae0405a2e8db7675ebcf3dc4294c9d3aaa5c011", "version": "1.1.0", "commit": "051f5a13b7c51cfe6046528901c9934a098ad1d1", "fault_mode": "normal", "result": "success", "compose_up_s": 8.37, "downtime_ms": 2620, "failed_probes": 8}
+[2026-12-14T14:11:04Z] DEPLOY BERHASIL: staging = v1.1.0 (ghcr.io/djoov/sdi-final-kantin@sha256:9f32e478271edd9f619ad87f1ae0405a2e8db7675ebcf3dc4294c9d3aaa5c011)
+  exit rollback.sh = 0
+2026-12-14T14:11:04Z ROLLBACK selesai
+  /version: version=1.1.0 commit=051f5a1 fault_mode=normal env=staging
+  smoke rilis rollback: ok=True
+
+2026-12-14T14:11:04Z FASE 6 transaksi pemulihan
+  POST /api/pesanan -> #8 Drill2 Pemulihan Nasi Goreng Telur x2 total=30000 status=diproses
+  bench: n=30 ok=30 errors_5xx=0 invalid_4xx=0 error_rate=0.0 p95_ms=39.395
+  alert=OK reasons=[] window_n=34 error_pct=0.0 success_pct=100.0 p95_ms=10.49 valid_total=34 errors_total=0 invalid_total=0
+2026-12-14T14:11:05Z PULIH: alert OK, transaksi berhasil
+
+== timeline
+2026-12-14T14:09:12Z FASE 1 baseline: staging normal
+2026-12-14T14:09:32Z FASE 2 INJEKSI FAULT: deploy.sh staging <digest v1.1.0> --fault error --no-auto-rollback
+2026-12-14T14:10:28Z deploy selesai (smoke gagal, rilis rusak dibiarkan aktif)
+2026-12-14T14:10:41Z FASE 3 traffic pengguna setelah rilis
+2026-12-14T14:10:41Z ALERT FIRING terdeteksi di /metrics.json
+2026-12-14T14:10:44Z FASE 4 diagnosis
+2026-12-14T14:10:44Z akar masalah: rilis terakhir membawa FAULT_MODE=error; image dan database sehat -> rollback ke rilis sebelumnya
+2026-12-14T14:10:51Z FASE 5 ROLLBACK mulai: scripts/rollback.sh staging
+2026-12-14T14:11:04Z ROLLBACK selesai
+2026-12-14T14:11:04Z FASE 6 transaksi pemulihan
+2026-12-14T14:11:05Z PULIH: alert OK, transaksi berhasil
